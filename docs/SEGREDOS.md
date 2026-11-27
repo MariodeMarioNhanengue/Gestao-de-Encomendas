@@ -17,3 +17,9 @@ git rm --cached backend/config/secrets.properties .env
 git commit -m "Remover segredos do controlo de versões"
 ```
 e **mude as palavras-passe** (base de dados, JWT, Cloudinary), pois as antigas continuam no histórico. Se o repositório for público, considere reescrever o histórico (git filter-repo).
+
+## Atenção: ficheiro `config/secrets.properties` na raiz
+Se existir `config/secrets.properties` na **raiz** do repositório (e não em `backend/config/`), tinha de estar no `.gitignore` (já está desde a Sprint 3). Se já foi para o Git: `git rm --cached config/secrets.properties`, faça commit e **mude todas as palavras-passe e chaves** que lá estavam (base de dados, JWT, admin, Cloudinary, email), pois continuam no histórico.
+
+## Fotos do BI
+Ficam em `backend/private-docs/` (desenvolvimento, ignorado pelo Git e nunca servido por HTTP) ou no Cloudinary com `type=authenticated` (produção). Nunca as coloque em `/uploads`. Variável opcional: `BI_RETENTION_DAYS` (por omissão 90).

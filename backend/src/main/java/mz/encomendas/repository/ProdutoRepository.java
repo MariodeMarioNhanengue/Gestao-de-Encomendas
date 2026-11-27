@@ -1,8 +1,10 @@
 package mz.encomendas.repository;
 
 import mz.encomendas.model.Produto;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 
 import java.util.List;
 import java.util.Optional;
@@ -25,4 +27,8 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long> {
     List<Produto> findByAtivoTrueAndCategoriaIdOrderByIdDesc(Long categoriaId);
 
     long countByCategoriaId(Long categoriaId);
+
+    /** Sprint 3 (RN17): bloqueia a linha (SELECT ... FOR UPDATE) enquanto a encomenda desconta o stock. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Produto> findWithLockById(Long id);
 }

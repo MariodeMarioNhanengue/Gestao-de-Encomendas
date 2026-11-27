@@ -1,0 +1,102 @@
+openapi: 3.0.3
+info:
+  title: Encomendas API (Sprint 3)
+  version: 0.4.0
+  description: Só os endpoints novos da Sprint 3. Todos públicos (sem login). O total é sempre calculado no servidor (RN14).
+paths:
+  /api/delivery-zones:
+    get:
+      summary: Zonas de entrega ativas (RN04)
+      responses:
+        '200':
+          description: Lista de zonas
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Zona' } }
+  /api/orders/quote:
+    get:
+      summary: Resumo calculado pelo servidor (RF07). Não grava nem reserva stock.
+      parameters:
+        - { name: productId, in: query, required: true, schema: { type: integer, format: int64 } }
+        - { name: quantity, in: query, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: zoneId, in: query, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: Resumo, content: { application/json: { schema: { $ref: '#/components/schemas/Resumo' } } } }
+        '400': { $ref: '#/components/responses/Erro' }
+        '404': { $ref: '#/components/responses/Erro' }
+        '409': { $ref: '#/components/responses/Erro' }
+  /api/orders:
+    post:
+      summary: Cria a encomenda (RF04-RF08)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [produtoId, quantidade, nomeCompleto, numeroBi, telefone, temWhatsapp, zonaId, bairro, consentimento, fotoBi]
+              properties:
+                produtoId: { type: integer, format: int64 }
+                quantidade: { type: integer, minimum: 1, description: "<= min(stock, limite por encomenda) (RN16)" }
+                nomeCompleto: { type: string, maxLength: 150 }
+                numeroBi: { type: string, example: 110100123456A, description: 12 dígitos + 1 letra }
+                telefone: { type: string, example: 84 123 4567, description: "+258, 9 dígitos, prefixos 82-87 (RN06)" }
+                temWhatsapp: { type: boolean, description: Tem de ser true }
+                email: { type: string, format: email, maxLength: 150 }
+                zonaId: { type: integer, format: int64 }
+                bairro: { type: string, maxLength: 120 }
+                enderecoDetalhe: { type: string, maxLength: 255 }
+                consentimento: { type: boolean, description: Tem de ser true (RNF02) }
+                fotoBi: { type: string, format: binary, description: JPG ou PNG até 5 MB (RN05) }
+      responses:
+        '201': { description: Encomenda criada, content: { application/json: { schema: { $ref: '#/components/schemas/Pedido' } } } }
+        '400': { description: Dados inválidos (campos por campo), content: { application/json: { schema: { $ref: '#/components/schemas/ErroCampos' } } } }
+        '404': { $ref: '#/components/responses/Erro' }
+        '409': { description: Produto indisponível, esgotado ou stock insuficiente, content: { application/json: { schema: { $ref: '#/components/schemas/ErroSimples' } } } }
+        '413': { $ref: '#/components/responses/Erro' }
+components:
+  responses:
+    Erro: { description: Erro, content: { application/json: { schema: { $ref: '#/components/schemas/ErroSimples' } } } }
+  schemas:
+    ErroSimples: { type: object, properties: { erro: { type: string } } }
+    ErroCampos:
+      type: object
+      properties:
+        erro: { type: string, example: Dados inválidos }
+        campos: { type: object, additionalProperties: { type: string }, example: { telefone: Indique um telefone moçambicano válido } }
+    Zona:
+      type: object
+      properties: { id: { type: integer }, provincia: { type: string }, cidade: { type: string }, taxaEntrega: { type: number } }
+    Resumo:
+      type: object
+      properties:
+        produtoId: { type: integer }
+        produtoNome: { type: string }
+        moeda: { type: string, example: MZN }
+        precoUnitario: { type: number }
+        quantidade: { type: integer }
+        subtotal: { type: number }
+        taxaEntrega: { type: number }
+        total: { type: number }
+        zona: { $ref: '#/components/schemas/Zona' }
+    Pedido:
+      type: object
+      description: Não inclui BI nem telefone.
+      properties:
+        codigo: { type: string, example: ENC-2026-000123 }
+        estado: { type: string, example: PENDENTE }
+        criadoEm: { type: string, format: date-time }
+        clienteNome: { type: string }
+        itens:
+          type: array
+          items:
+            type: object
+            properties: { nomeProduto: { type: string }, precoUnitario: { type: number }, quantidade: { type: integer }, totalLinha: { type: number } }
+        subtotal: { type: number }
+        taxaEntrega: { type: number }
+        total: { type: number }
+        moeda: { type: string }
+        provincia: { type: string }
+        cidade: { type: string }
+        bairro: { type: string }
+        enderecoDetalhe: { type: string, nullable: true }

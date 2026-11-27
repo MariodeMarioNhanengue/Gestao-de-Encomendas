@@ -9,6 +9,7 @@ import lombok.Setter;
 @Table(name = "produto_imagem")
 @Getter @Setter @NoArgsConstructor
 public class ProdutoImagem {
+    
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 

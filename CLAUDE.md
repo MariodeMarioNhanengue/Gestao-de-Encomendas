@@ -1,7 +1,7 @@
 # Contexto do projeto (para agentes de IA)
 
 App web de encomendas: React + Tailwind (frontend, Vercel) e Spring Boot 3 + MySQL 8 (backend, Docker).
-Documento completo: `docs/SISTEMA.docx`. Plano atual: `docs/SPRINT-0.md`.
+Documento completo: `docs/SISTEMA.docx`. Plano atual: `docs/SPRINT-3.md` (encomenda).
 
 ## Arquitetura (camadas, padrão MVC)
 `controller` (REST, DTOs) -> `service` (regras de negócio RN01-RN13) -> `repository` (Spring Data JPA) -> MySQL.
@@ -34,3 +34,11 @@ Nunca colocar regras de negócio em controllers nem expor entidades JPA na API (
 
 ## Segredos
 Nunca colocar palavras-passe, chaves ou URLs com credenciais em ficheiros versionados. Usar `backend/config/secrets.properties` (ignorado pelo Git) ou variáveis de ambiente. Ver `docs/SEGREDOS.md`.
+
+## Decisões v0.4 (Sprint 3)
+- Fotos do BI: armazenamento **privado** separado das fotos de produtos (`DocumentStorage`; local em `./private-docs`, nunca servida; Cloudinary com `type=authenticated`). Nunca em `/uploads`.
+- O tipo da foto do BI vem dos primeiros bytes do ficheiro, não do `Content-Type` (RN05: só JPG/PNG).
+- Stock: `SELECT ... FOR UPDATE` no produto (`findWithLockById`) ao criar a encomenda (RN17). O código do pedido usa o id: `ENC-{ano}-{id com 6 dígitos}` (RN12).
+- BI: 12 dígitos + 1 letra. Telefone: +258, 9 dígitos, prefixos 82–87. Mesmo BI reutiliza o cliente e atualiza os contactos.
+- Retenção da foto do BI: `BI_RETENTION_DAYS` (90 por omissão, provisório). A eliminação automática fica para a Sprint 6.
+- Nunca registar em log BI, telefone ou foto. A resposta da encomenda não devolve BI nem telefone.

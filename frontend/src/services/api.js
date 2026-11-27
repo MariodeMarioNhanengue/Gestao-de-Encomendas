@@ -26,6 +26,7 @@ async function request(path, options = {}, auth = false) {
     const campos = body?.campos ? ' ' + Object.values(body.campos).join('; ') : ''
     const e = new Error((body?.erro ?? `Erro ${res.status}`) + campos)
     e.status = res.status
+    e.campos = body?.campos ?? null // erros por campo (validação do servidor)
     throw e
   }
   return body
@@ -47,6 +48,17 @@ export const catalogo = {
   },
   produtos: (slug) => api('/api/products' + (slug ? `?category=${encodeURIComponent(slug)}` : '')),
   produto: (id) => api(`/api/products/${encodeURIComponent(id)}`),
+}
+
+// ---------- Encomenda (Sprint 3) ----------
+const q = encodeURIComponent
+export const encomenda = {
+  zonas: () => api('/api/delivery-zones'),
+  // Resumo calculado pelo servidor (RN14): preço x quantidade + taxa da zona. Não grava nada.
+  orcamento: (productId, quantity, zoneId) =>
+    api(`/api/orders/quote?productId=${q(productId)}&quantity=${q(quantity)}&zoneId=${q(zoneId)}`),
+  // formData: multipart com os dados e a foto do BI. Nunca se envia preço nem total.
+  criar: (formData) => api('/api/orders', { method: 'POST', body: formData }),
 }
 
 const json = (method, data) => ({

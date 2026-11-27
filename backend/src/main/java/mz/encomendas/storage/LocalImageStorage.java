@@ -23,7 +23,8 @@ import java.util.UUID;
 public class LocalImageStorage implements ImageStorage, WebMvcConfigurer {
 
     private static final Logger log = LoggerFactory.getLogger(LocalImageStorage.class);
-    private static final Map<String, String> EXT = Map.of("image/jpeg", ".jpg", "image/png", ".png", "image/webp", ".webp");
+    
+    private static final Map<String, String> EXT = Map.of("image/webp", ".webp", "image/png", ".png", "image/jpg", ".jpg","image/avif", ".avif", "image/jpeg", ".jpg");
     private final Path dir = Path.of("uploads").toAbsolutePath();
     private final String publicUrl;
 

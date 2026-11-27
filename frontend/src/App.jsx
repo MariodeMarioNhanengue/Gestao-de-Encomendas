@@ -4,6 +4,8 @@ import Header from './components/Header.jsx'
 import Home from './pages/Home.jsx'
 import Categoria from './pages/Categoria.jsx'
 import Produto from './pages/Produto.jsx'
+import Encomenda from './pages/Encomenda.jsx'
+import EncomendaConcluida from './pages/EncomendaConcluida.jsx'
 import AdminLogin from './pages/admin/AdminLogin.jsx'
 import AdminLayout from './pages/admin/AdminLayout.jsx'
 import AdminProdutos from './pages/admin/AdminProdutos.jsx'
@@ -35,6 +37,8 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/categoria/:slug" element={<Categoria />} />
         <Route path="/produto/:id" element={<Produto />} />
+        <Route path="/encomendar/:id" element={<Encomenda />} />
+        <Route path="/encomenda/:codigo" element={<EncomendaConcluida />} />
         <Route path="*" element={<Home />} />
       </Route>
     </Routes>

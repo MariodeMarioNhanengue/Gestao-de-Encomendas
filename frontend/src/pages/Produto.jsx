@@ -7,9 +7,6 @@ import ImagemProduto from '../components/ImagemProduto.jsx'
 import QuantitySelector from '../components/QuantitySelector.jsx'
 import { Erro, Vazio } from '../components/Estados.jsx'
 
-// A encomenda (formulário, BI, zona) chega na Sprint 3. Quando existir, passar a true e ligar ao fluxo.
-const ENCOMENDA_ATIVA = false
-
 function Galeria({ imagens, nome }) {
   const [atual, setAtual] = useState(0)
   const lista = imagens?.length ? imagens : [null]
@@ -72,10 +69,13 @@ function Compra({ produto }) {
       </dl>
 
       <div>
-        <button className="btn-accent w-full !py-3 !text-base" disabled={!ok || !ENCOMENDA_ATIVA}>
-          Encomendar
-        </button>
-        {!ENCOMENDA_ATIVA && <p className="mt-2 text-center text-xs text-slate-500">Encomenda online disponível em breve.</p>}
+        {ok ? (
+          <Link to={`/encomendar/${produto.id}?qtd=${quantidade}`} className="btn-accent w-full !py-3 !text-base">
+            Encomendar
+          </Link>
+        ) : (
+          <button className="btn-accent w-full !py-3 !text-base" disabled>Encomendar</button>
+        )}
       </div>
     </div>
   )
