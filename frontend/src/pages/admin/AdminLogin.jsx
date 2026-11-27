@@ -40,7 +40,7 @@ export default function AdminLogin() {
     try {
       const r = await adminLogin(email, password)
       setToken(r.token)
-      navigate('/admin')
+      navigate('/admin/encomendas')
     } catch (err) {
       setErro(err.message)
     } finally {

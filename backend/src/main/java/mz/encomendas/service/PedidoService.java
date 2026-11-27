@@ -16,6 +16,7 @@ import mz.encomendas.storage.DocumentStorage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -49,12 +50,14 @@ public class PedidoService {
     private final DocumentoIdentificacaoRepository documentos;
     private final DocumentStorage storage;
     private final Clock clock;
+    private final ApplicationEventPublisher eventos;
     private final int limiteGlobal;
     private final int retencaoDias;
 
     public PedidoService(ProdutoRepository produtos, ZonaEntregaRepository zonas, ClienteRepository clientes,
                          PedidoRepository pedidos, DocumentoIdentificacaoRepository documentos,
                          DocumentStorage storage, Clock clock,
+                         ApplicationEventPublisher eventos,
                          @Value("${app.order.max-quantity:10}") int limiteGlobal,
                          @Value("${app.order.bi-retention-days:90}") int retencaoDias) {
         this.produtos = produtos;
@@ -64,6 +67,7 @@ public class PedidoService {
         this.documentos = documentos;
         this.storage = storage;
         this.clock = clock;
+        this.eventos = eventos;
         this.limiteGlobal = limiteGlobal;
         this.retencaoDias = retencaoDias;
     }
@@ -159,7 +163,10 @@ public class PedidoService {
             // RN12: o código usa o id gerado pela base de dados, por isso é único e sem corridas
             pedido.setCodigo(String.format("ENC-%d-%06d", LocalDate.now(clock).getYear(), pedido.getId()));
             log.info("Encomenda {} criada", pedido.getCodigo());
-            return toResponse(pedido, cliente, zona, produto.getMoeda());
+            PedidoResponse resposta = toResponse(pedido, cliente, zona, produto.getMoeda());
+            // RF19: o aviso ao admin corre depois do commit e em segundo plano (NotificacaoService)
+            eventos.publishEvent(new PedidoCriadoEvent(pedido.getId(), resposta, telefone));
+            return resposta;
         } catch (RuntimeException e) {
             storage.delete(chave); // não deixar a foto do BI órfã
             throw e;

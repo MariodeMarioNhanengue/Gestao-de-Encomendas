@@ -1,0 +1,83 @@
+openapi: 3.0.3
+info:
+  title: Encomendas API (Sprint 4)
+  version: 0.5.0
+  description: Gestão de encomendas pelo admin. Todos os endpoints exigem `Authorization Bearer <token>` (401 sem token).
+security:
+  - bearer: []
+paths:
+  /api/admin/orders:
+    get:
+      summary: Lista e filtra encomendas (RF13)
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [PENDENTE, EM_ANALISE, CONFIRMADO, EM_ENTREGA, ENTREGUE, CANCELADO] } }
+        - { name: zoneId, in: query, schema: { type: integer, format: int64 } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 50 } }
+      responses:
+        '200': { description: Página de encomendas, content: { application/json: { schema: { $ref: '#/components/schemas/Pagina' } } } }
+        '400': { description: Estado ou data inválidos }
+  /api/admin/orders/counts:
+    get:
+      summary: Total de encomendas por estado
+      responses:
+        '200': { description: Mapa estado -> total, content: { application/json: { schema: { type: object, additionalProperties: { type: integer } } } } }
+  /api/admin/orders/{id}:
+    get:
+      summary: Detalhe (RF14). Inclui BI, telefone, histórico e notificações.
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses: { '200': { description: Detalhe }, '404': { description: Não encontrada } }
+  /api/admin/orders/{id}/id-photo:
+    get:
+      summary: Foto do BI (RF14). Sem cache.
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses:
+        '200': { description: Imagem JPG/PNG, content: { image/jpeg: {}, image/png: {} } }
+        '404': { description: Sem foto }
+  /api/admin/orders/{id}/status:
+    patch:
+      summary: Altera o estado com histórico (RF17, RN10, RN11). Cancelar devolve o stock.
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties: { estado: { type: string }, nota: { type: string, maxLength: 255 } }
+      responses:
+        '200': { description: Detalhe atualizado }
+        '400': { description: Estado inválido }
+        '409': { description: Transição não permitida }
+  /api/admin/orders/{id}/delivery-days:
+    patch:
+      summary: Define o prazo em dias (RF15)
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [dias], properties: { dias: { type: integer, minimum: 1, maximum: 365 } } } } }
+      responses: { '200': { description: Detalhe atualizado }, '400': { description: Prazo inválido }, '409': { description: Encomenda finalizada } }
+  /api/admin/orders/{id}/notify-whatsapp:
+    post:
+      summary: Prepara a mensagem para o cliente e devolve o link wa.me (RF16, RN08)
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses:
+        '200': { description: Link e texto, content: { application/json: { schema: { type: object, properties: { link: { type: string }, mensagem: { type: string } } } } } }
+        '409': { description: Falta definir o prazo }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+  schemas:
+    Pagina:
+      type: object
+      properties:
+        itens: { type: array, items: { type: object } }
+        total: { type: integer }
+        pagina: { type: integer }
+        tamanho: { type: integer }
+        totalPaginas: { type: integer }

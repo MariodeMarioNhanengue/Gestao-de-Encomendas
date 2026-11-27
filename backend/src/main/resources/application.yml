@@ -44,6 +44,13 @@ app:
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
   public-url: ${PUBLIC_URL:http://localhost:1111}
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}   # usado nos links dos avisos ao admin
+  notify:
+    email-to: ${NOTIFY_EMAIL_TO:${app.admin.email:}}      # RF19: para onde vai o email de cada encomenda
+    email-from: ${NOTIFY_EMAIL_FROM:${spring.mail.username:}}
+    admin-whatsapp: ${ADMIN_WHATSAPP:}                    # número do admin que recebe o aviso (opcional)
+    whatsapp-provider: ${WHATSAPP_PROVIDER:callmebot}
+    callmebot-apikey: ${CALLMEBOT_APIKEY:}
   jwt-secret: ${JWT_SECRET:}
   jwt-expiration-minutes: ${JWT_EXPIRATION_MINUTES:480}
   storage: ${STORAGE:local}          # local (dev) | cloudinary (produção)
@@ -52,6 +59,7 @@ app:
     password: ${ADMIN_PASSWORD:}
   order:
     max-quantity: ${MAX_QUANTITY_PER_ORDER:10}   # RN16: limite global por encomenda
+    bi-retention-days: ${BI_RETENTION_DAYS:90}   # RN13: dias até eliminar a foto do BI (valor provisório, a confirmar)
 
 cloudinary:
   url: ${CLOUDINARY_URL:}

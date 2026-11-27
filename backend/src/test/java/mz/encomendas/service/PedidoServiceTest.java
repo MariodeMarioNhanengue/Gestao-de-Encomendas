@@ -10,6 +10,7 @@ import mz.encomendas.storage.DocumentStorage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 
@@ -38,6 +39,7 @@ class PedidoServiceTest {
     private final PedidoRepository pedidos = mock(PedidoRepository.class);
     private final DocumentoIdentificacaoRepository documentos = mock(DocumentoIdentificacaoRepository.class);
     private final DocumentStorage storage = mock(DocumentStorage.class);
+    private final ApplicationEventPublisher eventos = mock(ApplicationEventPublisher.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-11-21T10:00:00Z"), ZoneId.of("Africa/Maputo"));
 
     private PedidoService service;
@@ -47,7 +49,7 @@ class PedidoServiceTest {
 
     @BeforeEach
     void preparar() {
-        service = new PedidoService(produtos, zonas, clientes, pedidos, documentos, storage, clock, 10, 90);
+        service = new PedidoService(produtos, zonas, clientes, pedidos, documentos, storage, clock, eventos, 10, 90);
 
         categoria = new Categoria();
         categoria.setId(1L);
@@ -113,6 +115,23 @@ class PedidoServiceTest {
         assertEquals(new BigDecimal("2050.00"), r.total());
         assertEquals("Maputo Cidade", r.cidade());
         assertEquals("Polana Cimento", r.bairro());
+    }
+
+    @Test
+    void publicaOEventoParaAvisarOAdminSemDarOBiNemATotalidadeDosDados() {
+        service.criar(form(1L, 3, JPEG));
+        ArgumentCaptor<PedidoCriadoEvent> cap = ArgumentCaptor.forClass(PedidoCriadoEvent.class);
+        verify(eventos).publishEvent(cap.capture());
+        assertEquals(123L, cap.getValue().pedidoId());
+        assertEquals("ENC-2026-000123", cap.getValue().pedido().codigo());
+        assertEquals("+258841234567", cap.getValue().telefone());
+    }
+
+    @Test
+    void naoPublicaEventoSeAEncomendaForRecusada() {
+        produto.setStock(0);
+        erro(() -> service.criar(form(1L, 1, JPEG)));
+        verifyNoInteractions(eventos);
     }
 
     @Test

@@ -88,3 +88,32 @@ export const produtosAdmin = {
 
 export const formatMZN = (v) =>
   new Intl.NumberFormat('pt-MZ', { style: 'currency', currency: 'MZN', useGrouping: 'always' }).format(v ?? 0)
+
+// ---------- Encomendas no painel do admin (Sprint 4) ----------
+const qs = (o) => {
+  const p = new URLSearchParams()
+  Object.entries(o).forEach(([k, v]) => { if (v !== '' && v != null) p.set(k, v) })
+  const s = p.toString()
+  return s ? `?${s}` : ''
+}
+export const pedidosAdmin = {
+  listar: (filtros) => adminApi('/api/admin/orders' + qs(filtros)),
+  contagens: () => adminApi('/api/admin/orders/counts'),
+  detalhe: (id) => adminApi(`/api/admin/orders/${q(id)}`),
+  alterarEstado: (id, estado, nota) =>
+    adminApi(`/api/admin/orders/${q(id)}/status`, json('PATCH', { estado, nota: nota || null })),
+  definirPrazo: (id, dias) => adminApi(`/api/admin/orders/${q(id)}/delivery-days`, json('PATCH', { dias })),
+  whatsappCliente: (id) => adminApi(`/api/admin/orders/${q(id)}/notify-whatsapp`, { method: 'POST' }),
+  // A foto do BI exige o token, por isso não pode ir num <img src>: pede-se com fetch e mostra-se como blob.
+  fotoBi: async (id) => {
+    let res
+    try {
+      res = await fetch(`${API_URL}/api/admin/orders/${q(id)}/id-photo`, { headers: { Authorization: `Bearer ${getToken()}` } })
+    } catch {
+      throw new Error('Não foi possível ligar ao servidor.')
+    }
+    if (res.status === 401) { clearToken(); window.location.href = '/admin/login'; throw new Error('Sessão expirada') }
+    if (!res.ok) throw new Error(res.status === 404 ? 'Este pedido não tem foto do BI.' : `Erro ${res.status}`)
+    return URL.createObjectURL(await res.blob())
+  },
+}

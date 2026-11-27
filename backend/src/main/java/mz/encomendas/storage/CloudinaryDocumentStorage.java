@@ -12,6 +12,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.Map;
 
 /**
@@ -42,6 +46,23 @@ public class CloudinaryDocumentStorage implements DocumentStorage {
         } catch (IOException e) {
             log.error("Falha no upload do documento para o Cloudinary", e);
             throw new ApiException(HttpStatus.BAD_GATEWAY, "Não foi possível guardar a foto do BI. Tente novamente.");
+        }
+    }
+
+    /** Pede o ficheiro ao Cloudinary com um URL assinado (só o backend o usa; o admin recebe os bytes autenticado). */
+    @Override
+    public byte[] read(String chave) {
+        try {
+            String url = cloudinary.url().resourceType("image").type(TIPO).signed(true).generate(chave);
+            HttpResponse<byte[]> r = HttpClient.newHttpClient().send(
+                    HttpRequest.newBuilder(URI.create(url)).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+            if (r.statusCode() != 200) throw ApiException.notFound("Foto do BI não encontrada");
+            return r.body();
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "Não foi possível obter a foto do BI.");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "Não foi possível obter a foto do BI.");
         }
     }
 

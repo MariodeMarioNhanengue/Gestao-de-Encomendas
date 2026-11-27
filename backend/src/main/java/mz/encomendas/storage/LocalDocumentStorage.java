@@ -40,6 +40,18 @@ public class LocalDocumentStorage implements DocumentStorage {
     }
 
     @Override
+    public byte[] read(String chave) {
+        if (chave == null || chave.contains("/") || chave.contains("\\") || chave.contains("..")) {
+            throw ApiException.notFound("Foto do BI não encontrada");
+        }
+        try {
+            return Files.readAllBytes(dir.resolve(chave));
+        } catch (IOException e) {
+            throw ApiException.notFound("Foto do BI não encontrada");
+        }
+    }
+
+    @Override
     public void delete(String chave) {
         if (chave == null || chave.contains("/") || chave.contains("\\") || chave.contains("..")) return;
         try {

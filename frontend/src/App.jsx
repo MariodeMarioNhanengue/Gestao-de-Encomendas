@@ -11,6 +11,8 @@ import AdminLayout from './pages/admin/AdminLayout.jsx'
 import AdminProdutos from './pages/admin/AdminProdutos.jsx'
 import AdminProdutoForm from './pages/admin/AdminProdutoForm.jsx'
 import AdminCategorias from './pages/admin/AdminCategorias.jsx'
+import AdminEncomendas from './pages/admin/AdminEncomendas.jsx'
+import AdminEncomendaDetalhe from './pages/admin/AdminEncomendaDetalhe.jsx'
 
 function PublicLayout() {
   const { pathname } = useLocation()
@@ -29,6 +31,8 @@ export default function App() {
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<AdminProdutos />} />
+        <Route path="encomendas" element={<AdminEncomendas />} />
+        <Route path="encomendas/:id" element={<AdminEncomendaDetalhe />} />
         <Route path="produtos/novo" element={<AdminProdutoForm />} />
         <Route path="produtos/:id" element={<AdminProdutoForm />} />
         <Route path="categorias" element={<AdminCategorias />} />

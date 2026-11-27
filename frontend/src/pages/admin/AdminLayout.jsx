@@ -19,6 +19,7 @@ export default function AdminLayout() {
               style={{ height: 36, width: 'auto', maxWidth: 'none' }} />
           </Link>
           <nav aria-label="Administração" className="flex items-center gap-1">
+            <NavLink to="/admin/encomendas" className={link}>Encomendas</NavLink>
             <NavLink to="/admin" end className={link}>Produtos</NavLink>
             <NavLink to="/admin/categorias" className={link}>Categorias</NavLink>
           </nav>

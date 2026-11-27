@@ -1,7 +1,7 @@
 # Contexto do projeto (para agentes de IA)
 
 App web de encomendas: React + Tailwind (frontend, Vercel) e Spring Boot 3 + MySQL 8 (backend, Docker).
-Documento completo: `docs/SISTEMA.docx`. Plano atual: `docs/SPRINT-3.md` (encomenda).
+Documento completo: `docs/SISTEMA.docx`. Plano atual: `docs/SPRINT-4.md` (painel de encomendas e avisos).
 
 ## Arquitetura (camadas, padrão MVC)
 `controller` (REST, DTOs) -> `service` (regras de negócio RN01-RN13) -> `repository` (Spring Data JPA) -> MySQL.
@@ -42,3 +42,10 @@ Nunca colocar palavras-passe, chaves ou URLs com credenciais em ficheiros versio
 - BI: 12 dígitos + 1 letra. Telefone: +258, 9 dígitos, prefixos 82–87. Mesmo BI reutiliza o cliente e atualiza os contactos.
 - Retenção da foto do BI: `BI_RETENTION_DAYS` (90 por omissão, provisório). A eliminação automática fica para a Sprint 6.
 - Nunca registar em log BI, telefone ou foto. A resposta da encomenda não devolve BI nem telefone.
+
+## Decisões v0.5 (Sprint 4)
+- Avisos ao admin: depois do commit e em segundo plano (`@TransactionalEventListener` + `@Async`). Uma falha de email/WhatsApp nunca anula a encomenda: fica `FALHADA` na tabela `notificacao` (RF20).
+- O WhatsApp automático para o admin vai por serviço de terceiros (CallMeBot): leva só código, produto, total e cidade, nunca nome, telefone, BI ou morada. O email leva os dados do cliente, mas não o BI.
+- A foto do BI só sai por `GET /api/admin/orders/{id}/id-photo` (token do admin, `Cache-Control: no-store`). O frontend pede-a com `fetch` e mostra um blob; nunca há URL público.
+- Estados: PENDENTE → EM_ANALISE → CONFIRMADO → EM_ENTREGA → ENTREGUE; cancelar só antes de EM_ENTREGA e devolve o stock (RN10, RN11, RN17). Regras no enum `EstadoPedido`.
+- WhatsApp ao cliente (RF16): link `wa.me` aberto pelo admin, só com prazo definido (RN08).
