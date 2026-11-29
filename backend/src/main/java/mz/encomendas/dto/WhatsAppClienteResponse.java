@@ -1,4 +1,7 @@
 package mz.encomendas.dto;
 
-/** Link wa.me com a mensagem predefinida para o cliente (RF16, MVP). */
-public record WhatsAppClienteResponse(String link, String mensagem) {}
+/**
+ * Mensagem predefinida para o cliente (RF16, MVP).
+ * link: wa.me (telemóvel, abre a app). linkWeb: abre direto o WhatsApp Web no computador, sem página intermédia.
+ */
+public record WhatsAppClienteResponse(String link, String linkWeb, String mensagem) {}

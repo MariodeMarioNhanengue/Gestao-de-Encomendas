@@ -11,7 +11,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.Locale;
 
 /**
  * Aviso automático por WhatsApp para o número do ADMIN (não para clientes).
@@ -44,9 +43,9 @@ public class WhatsAppGateway {
         HttpResponse<String> r = http.send(
                 HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(15)).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
-        String corpo = r.body() == null ? "" : r.body().toLowerCase(Locale.ROOT);
-        if (r.statusCode() / 100 != 2 || corpo.contains("error")) {
-            throw new IOException("O serviço de WhatsApp recusou a mensagem (HTTP " + r.statusCode() + ")");
+        if (!RespostaWhatsApp.aceite(r.statusCode(), r.body())) {
+            throw new IOException("O serviço de WhatsApp recusou a mensagem (HTTP " + r.statusCode() + "): "
+                    + RespostaWhatsApp.resumo(r.body(), apiKey));
         }
     }
 

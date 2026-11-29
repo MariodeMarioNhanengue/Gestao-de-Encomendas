@@ -2,6 +2,7 @@ package mz.encomendas.repository;
 
 import mz.encomendas.model.Produto;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -27,6 +28,9 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long> {
     List<Produto> findByAtivoTrueAndCategoriaIdOrderByIdDesc(Long categoriaId);
 
     long countByCategoriaId(Long categoriaId);
+
+    /** RF18: produtos ativos com pouco (ou nenhum) stock, os mais urgentes primeiro. */
+    List<Produto> findByAtivoTrueAndStockLessThanEqualOrderByStockAscNomeAsc(int stock, Pageable pageable);
 
     /** Sprint 3 (RN17): bloqueia a linha (SELECT ... FOR UPDATE) enquanto a encomenda desconta o stock. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

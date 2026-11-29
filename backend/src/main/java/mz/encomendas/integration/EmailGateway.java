@@ -18,8 +18,11 @@ public class EmailGateway {
     }
 
     public void enviar(String para, String assunto, String texto) {
+        if (from == null || from.isBlank()) {
+            throw new IllegalStateException("Remetente em falta: defina spring.mail.username (o seu email) em secrets.properties");
+        }
         SimpleMailMessage m = new SimpleMailMessage();
-        if (from != null && !from.isBlank()) m.setFrom(from);
+        m.setFrom(from.trim());
         m.setTo(para);
         m.setSubject(assunto);
         m.setText(texto);

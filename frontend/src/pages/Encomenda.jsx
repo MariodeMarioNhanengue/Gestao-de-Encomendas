@@ -216,8 +216,8 @@ function Formulario({ produto, zonas }) {
           </label>
           {erros.temWhatsapp && <p id="temWhatsapp-erro" role="alert" className="mt-1 text-sm font-medium text-red-600">{erros.temWhatsapp}</p>}
         </div>
-        <Campo id="email" label="Email (opcional)" erro={erros.email}>
-          <input {...aria('email', erros.email)} className="input" type="email" autoComplete="email" value={v.email} onChange={set('email')} maxLength={150} />
+        <Campo id="email" label="Email (opcional)" erro={erros.email} ajuda="Se indicar, enviamos-lhe por email as atualizações da encomenda.">
+          <input {...aria('email', erros.email, true)} className="input" type="email" autoComplete="email" value={v.email} onChange={set('email')} maxLength={150} />
         </Campo>
       </section>
 

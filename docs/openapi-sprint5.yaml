@@ -1,0 +1,78 @@
+openapi: 3.0.3
+info:
+  title: Encomendas API (Sprint 5)
+  version: 0.6.0
+paths:
+  /api/orders/lookup:
+    post:
+      summary: Consulta pública do estado da encomenda (RF09). Sem login.
+      description: |
+        O telefone vai no corpo (não no endereço). Código inexistente e telefone errado dão a mesma resposta 404.
+        Limites: 30 consultas por IP em 10 min; 5 falhas por código bloqueiam-no 15 min (429).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [codigo, telefone]
+              properties:
+                codigo: { type: string, example: ENC-2026-000123 }
+                telefone: { type: string, example: 84 123 4567 }
+      responses:
+        '200':
+          description: Estado da encomenda (sem BI, telefone, email nem notas internas)
+          content: { application/json: { schema: { $ref: '#/components/schemas/Consulta' } } }
+        '400': { description: Campos em falta }
+        '404': { description: Encomenda não encontrada. Confirme o código e o telefone. }
+        '429': { description: Demasiadas tentativas }
+  /api/admin/dashboard:
+    get:
+      summary: Números do dashboard (RF18). Exige token de admin.
+      security: [ { bearer: [] } ]
+      parameters:
+        - { name: days, in: query, schema: { type: integer, default: 30, minimum: 1, maximum: 365 } }
+      responses:
+        '200': { description: Resumo, content: { application/json: { schema: { $ref: '#/components/schemas/Dashboard' } } } }
+        '401': { description: Sem token }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Consulta:
+      type: object
+      properties:
+        codigo: { type: string }
+        estado: { type: string }
+        criadoEm: { type: string, format: date-time }
+        itens: { type: array, items: { type: object } }
+        subtotal: { type: number }
+        taxaEntrega: { type: number }
+        total: { type: number }
+        moeda: { type: string }
+        cidade: { type: string }
+        bairro: { type: string }
+        prazoEntregaDias: { type: integer, nullable: true }
+        historico:
+          type: array
+          items: { type: object, properties: { estado: { type: string }, em: { type: string, format: date-time } } }
+    Dashboard:
+      type: object
+      properties:
+        dias: { type: integer }
+        porEstado: { type: object, additionalProperties: { type: integer } }
+        totalPedidos: { type: integer }
+        pedidosHoje: { type: integer }
+        pedidosNoPeriodo: { type: integer }
+        valorNoPeriodo: { type: number, description: Sem cancelados }
+        valorEntregueNoPeriodo: { type: number }
+        moeda: { type: string }
+        maisEncomendados:
+          type: array
+          items: { type: object, properties: { produtoId: { type: integer }, nome: { type: string }, quantidade: { type: integer }, pedidos: { type: integer } } }
+        porZona:
+          type: array
+          items: { type: object, properties: { cidade: { type: string }, pedidos: { type: integer } } }
+        stockBaixo:
+          type: array
+          items: { type: object, properties: { produtoId: { type: integer }, nome: { type: string }, stock: { type: integer } } }

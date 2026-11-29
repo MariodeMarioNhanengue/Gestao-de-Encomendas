@@ -44,10 +44,13 @@ app:
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
   public-url: ${PUBLIC_URL:http://localhost:1111}
+  dashboard:
+    low-stock: ${LOW_STOCK_THRESHOLD:3}   # RF18: produtos ativos com este stock ou menos aparecem em "Stock baixo"
   frontend-url: ${FRONTEND_URL:http://localhost:5173}   # usado nos links dos avisos ao admin
   notify:
     email-to: ${NOTIFY_EMAIL_TO:${app.admin.email:}}      # RF19: para onde vai o email de cada encomenda
     email-from: ${NOTIFY_EMAIL_FROM:${spring.mail.username:}}
+    client-email-enabled: ${CLIENT_EMAIL_ENABLED:true}    # email ao cliente (se indicou email) a cada mudança de estado
     admin-whatsapp: ${ADMIN_WHATSAPP:}                    # número do admin que recebe o aviso (opcional)
     whatsapp-provider: ${WHATSAPP_PROVIDER:callmebot}
     callmebot-apikey: ${CALLMEBOT_APIKEY:}

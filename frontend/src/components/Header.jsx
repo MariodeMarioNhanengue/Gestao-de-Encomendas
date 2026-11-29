@@ -25,6 +25,9 @@ export default function Header() {
             <NavLink key={c.id} to={`/categoria/${c.slug}`} className={pill}>{c.nome}</NavLink>
           ))}
         </nav>
+        <Link to="/consultar" className="ml-auto shrink-0 text-sm font-medium text-brand-700 hover:underline">
+          Consultar encomenda
+        </Link>
       </div>
     </header>
   )

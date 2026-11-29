@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { formatMZN, pedidosAdmin } from '../../services/api'
 import { useAsync, useTitulo } from '../../hooks/useAsync'
 import { classeEstado, formatarData, rotuloAcao, rotuloEstado } from '../../lib/estados'
+import { escolherLink } from '../../lib/whatsapp'
 
 function Seccao({ titulo, children }) {
   return (
@@ -32,7 +33,11 @@ export default function AdminEncomendaDetalhe() {
   // A foto do BI é libertada da memória ao sair da página
   useEffect(() => { fotoRef.current = foto }, [foto])
   useEffect(() => () => { if (fotoRef.current) URL.revokeObjectURL(fotoRef.current) }, [])
-  useEffect(() => { if (p?.prazoEntregaDias) setDias(String(p.prazoEntregaDias)) }, [p?.prazoEntregaDias])
+  // RN07: sem prazo definido, sugere o da zona (o admin pode mudar)
+  useEffect(() => {
+    if (p?.prazoEntregaDias) setDias(String(p.prazoEntregaDias))
+    else if (p?.prazoSugeridoDias) setDias((d) => d || String(p.prazoSugeridoDias))
+  }, [p?.prazoEntregaDias, p?.prazoSugeridoDias])
 
   async function executar(acao, sucesso) {
     setATrabalhar(true)
@@ -50,7 +55,7 @@ export default function AdminEncomendaDetalhe() {
 
   const mudarEstado = (novo) => {
     if (novo === 'CANCELADO' && !window.confirm('Cancelar esta encomenda? O stock volta a ficar disponível.')) return
-    executar(() => pedidosAdmin.alterarEstado(p.id, novo, nota).then(() => setNota('')), `Estado alterado para ${rotuloEstado(novo)}.`)
+    executar(() => pedidosAdmin.alterarEstado(p.id, novo, nota).then(() => setNota('')), `Estado alterado para ${rotuloEstado(novo)}.${p.cliente.email ? ' O cliente vai receber um email.' : ''}`)
   }
 
   const guardarPrazo = () => {
@@ -66,7 +71,8 @@ export default function AdminEncomendaDetalhe() {
     await executar(async () => {
       try {
         const r = await pedidosAdmin.whatsappCliente(p.id)
-        if (w) { w.opener = null; w.location.href = r.link } else setLinkWa(r.link)
+        const destino = escolherLink(r, navigator.userAgent)
+        if (w) { w.opener = null; w.location.href = destino } else setLinkWa(destino)
       } catch (e) { if (w) w.close(); throw e }
     }, 'Mensagem preparada no WhatsApp.')
   }
@@ -146,7 +152,11 @@ export default function AdminEncomendaDetalhe() {
           <button type="button" className="btn-accent" disabled={aTrabalhar || !p.prazoEntregaDias} onClick={enviarWhatsApp}
             title={p.prazoEntregaDias ? '' : 'Defina primeiro o prazo'}>Enviar WhatsApp ao cliente</button>
         </div>
-        {!p.prazoEntregaDias && <p className="mt-2 text-xs text-slate-500">O WhatsApp só fica disponível depois de definir o prazo.</p>}
+        {!p.prazoEntregaDias && (
+          <p className="mt-2 text-xs text-slate-500">
+            {p.prazoSugeridoDias ? `Prazo sugerido para esta zona: ${p.prazoSugeridoDias} dias. ` : ''}O WhatsApp só fica disponível depois de guardar o prazo.
+          </p>
+        )}
         {linkWa && <p className="mt-2 text-sm">O navegador bloqueou a janela. <a className="link" href={linkWa} target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a></p>}
       </Seccao>
 
@@ -155,6 +165,11 @@ export default function AdminEncomendaDetalhe() {
           <p className="text-sm text-slate-500">Encomenda finalizada: já não é possível alterar o estado.</p>
         ) : (
           <>
+            <p className="mb-3 text-sm text-slate-600">
+              {p.cliente.email
+                ? `O cliente (${p.cliente.email}) recebe um email a cada mudança de estado.`
+                : 'O cliente não indicou email, por isso não recebe avisos por email.'}
+            </p>
             <label htmlFor="nota" className="label">Nota (opcional)</label>
             <input id="nota" className="input" maxLength={255} value={nota} onChange={(e) => setNota(e.target.value)} />
             <div className="mt-3 flex flex-wrap gap-2">

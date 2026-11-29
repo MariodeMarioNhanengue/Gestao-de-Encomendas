@@ -9,6 +9,8 @@ import mz.encomendas.repository.*;
 import mz.encomendas.storage.DocumentStorage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
@@ -31,6 +33,7 @@ class PedidoAdminServiceTest {
     private final NotificacaoRepository notificacoes = mock(NotificacaoRepository.class);
     private final AdministradorRepository admins = mock(AdministradorRepository.class);
     private final DocumentStorage storage = mock(DocumentStorage.class);
+    private final ApplicationEventPublisher eventos = mock(ApplicationEventPublisher.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-11-26T10:00:00Z"), ZoneId.of("Africa/Maputo"));
 
     private PedidoAdminService service;
@@ -39,7 +42,7 @@ class PedidoAdminServiceTest {
 
     @BeforeEach
     void preparar() {
-        service = new PedidoAdminService(pedidos, produtos, documentos, notificacoes, admins, storage, clock);
+        service = new PedidoAdminService(pedidos, produtos, documentos, notificacoes, admins, storage, clock, eventos, "http://localhost:5173/");
 
         produto = new Produto();
         produto.setId(1L);
@@ -140,6 +143,59 @@ class PedidoAdminServiceTest {
         assertEquals(HttpStatus.NOT_FOUND, erro(() -> service.detalhe(99L)).getStatus());
     }
 
+    // ---------- email ao cliente ----------
+
+    private ClienteAvisoEvent eventoPublicado() {
+        ArgumentCaptor<ClienteAvisoEvent> cap = ArgumentCaptor.forClass(ClienteAvisoEvent.class);
+        verify(eventos).publishEvent(cap.capture());
+        return cap.getValue();
+    }
+
+    @Test
+    void mudarDeEstadoEnviaEmailAoClienteSeTemEmail() {
+        pedido.getCliente().setEmail("maria@exemplo.com");
+        service.alterarEstado(10L, para("EM_ANALISE"), "admin@exemplo.com");
+
+        ClienteAvisoEvent ev = eventoPublicado();
+        assertEquals("maria@exemplo.com", ev.para());
+        assertEquals(10L, ev.pedidoId());
+        assertTrue(ev.assunto().contains("ENC-2026-000010") && ev.assunto().contains("verificar"), ev.assunto());
+        assertTrue(ev.corpo().contains("http://localhost:5173/consultar?codigo=ENC-2026-000010"), ev.corpo());
+        assertFalse(ev.corpo().contains("110100123456A"), "o email nunca leva o BI");
+    }
+
+    @Test
+    void semEmailDoClienteNaoHaAviso() {
+        service.alterarEstado(10L, para("EM_ANALISE"), "admin@exemplo.com");
+        verify(eventos, never()).publishEvent(any(Object.class));
+    }
+
+    @Test
+    void cancelarAvisaOClienteDoCancelamento() {
+        pedido.getCliente().setEmail("maria@exemplo.com");
+        service.alterarEstado(10L, para("CANCELADO"), "admin@exemplo.com");
+        assertTrue(eventoPublicado().assunto().contains("cancelada"));
+    }
+
+    @Test
+    void transicaoRecusadaNaoEnviaEmail() {
+        pedido.getCliente().setEmail("maria@exemplo.com");
+        erro(() -> service.alterarEstado(10L, para("ENTREGUE"), "admin@exemplo.com"));
+        verify(eventos, never()).publishEvent(any(Object.class));
+    }
+
+    @Test
+    void enviarAMensagemDoPrazoTambemVaiPorEmail() {
+        pedido.getCliente().setEmail("maria@exemplo.com");
+        service.definirPrazo(10L, 3);
+        service.whatsappCliente(10L);
+
+        ClienteAvisoEvent ev = eventoPublicado();
+        assertEquals("maria@exemplo.com", ev.para());
+        assertTrue(ev.assunto().contains("prazo de entrega"));
+        assertTrue(ev.corpo().contains("3 dias"));
+    }
+
     // ---------- prazo e WhatsApp ----------
 
     @Test
@@ -162,7 +218,10 @@ class PedidoAdminServiceTest {
         WhatsAppClienteResponse r = service.whatsappCliente(10L);
 
         assertTrue(r.link().startsWith("https://wa.me/258841234567?text="));
+        assertTrue(r.linkWeb().startsWith("https://web.whatsapp.com/send?phone=258841234567&text="), r.linkWeb());
         assertTrue(r.mensagem().contains("ENC-2026-000010") && r.mensagem().contains("3 dias"));
+        assertTrue(r.mensagem().contains("3 x Carregador") && r.mensagem().contains("1 950,00 MTn"), r.mensagem());
+        assertTrue(r.mensagem().contains("Polana, Maputo Cidade"), r.mensagem());
         verify(notificacoes).save(any(Notificacao.class));
     }
 

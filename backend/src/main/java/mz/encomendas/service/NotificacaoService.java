@@ -33,12 +33,14 @@ public class NotificacaoService {
     private final String emailAdmin;
     private final String whatsappAdmin;
     private final String frontendUrl;
+    private final boolean emailAoCliente;
 
     public NotificacaoService(EmailGateway email, WhatsAppGateway whatsapp, NotificacaoRepository notificacoes,
                               PedidoRepository pedidos, Clock clock,
                               @Value("${app.notify.email-to:}") String emailAdmin,
                               @Value("${app.notify.admin-whatsapp:}") String whatsappAdmin,
-                              @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl) {
+                              @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl,
+                              @Value("${app.notify.client-email-enabled:true}") boolean emailAoCliente) {
         this.email = email;
         this.whatsapp = whatsapp;
         this.notificacoes = notificacoes;
@@ -47,6 +49,7 @@ public class NotificacaoService {
         this.emailAdmin = emailAdmin == null ? "" : emailAdmin.trim();
         this.whatsappAdmin = whatsappAdmin == null ? "" : whatsappAdmin.trim();
         this.frontendUrl = frontendUrl.replaceAll("/+$", "");
+        this.emailAoCliente = emailAoCliente;
     }
 
     @Async
@@ -55,6 +58,20 @@ public class NotificacaoService {
         String link = frontendUrl + "/admin/encomendas/" + e.pedidoId();
         avisarPorEmail(e, link);
         avisarPorWhatsApp(e, link);
+    }
+
+    /** Email ao cliente quando o admin muda o estado ou envia a mensagem do prazo. Nunca regista o endereço no log. */
+    @Async
+    @TransactionalEventListener
+    public void aoAvisarCliente(ClienteAvisoEvent e) {
+        if (!emailAoCliente) return;
+        try {
+            email.enviar(e.para(), e.assunto(), e.corpo());
+            registar(e.pedidoId(), Notificacao.EMAIL, e.para(), e.assunto(), null);
+        } catch (Exception ex) {
+            log.warn("Falha ao enviar o email ao cliente do pedido {}: {}", e.pedidoId(), ex.getClass().getSimpleName());
+            registar(e.pedidoId(), Notificacao.EMAIL, e.para(), e.assunto(), descrever(ex));
+        }
     }
 
     void avisarPorEmail(PedidoCriadoEvent e, String link) {
@@ -108,8 +125,12 @@ public class NotificacaoService {
         }
     }
 
-    private static String descrever(Exception ex) {
-        String m = ex.getMessage();
-        return ex.getClass().getSimpleName() + (m == null ? "" : ": " + m);
+    /** Mostra a causa real: "Could not parse mail" sozinho não diz nada; a causa de baixo sim. */
+    static String descrever(Throwable ex) {
+        Throwable raiz = ex;
+        while (raiz.getCause() != null && raiz.getCause() != raiz) raiz = raiz.getCause();
+        String topo = ex.getClass().getSimpleName() + (ex.getMessage() == null ? "" : ": " + ex.getMessage());
+        if (raiz == ex) return topo;
+        return topo + " | causa: " + raiz.getClass().getSimpleName() + (raiz.getMessage() == null ? "" : ": " + raiz.getMessage());
     }
 }

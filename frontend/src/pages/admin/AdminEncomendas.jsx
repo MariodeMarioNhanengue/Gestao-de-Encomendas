@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { encomenda, formatMZN, pedidosAdmin } from '../../services/api'
 import { useAsync, useTitulo } from '../../hooks/useAsync'
 import { ESTADOS, classeEstado, formatarData, rotuloEstado } from '../../lib/estados'
@@ -8,7 +8,9 @@ const POLL_MS = 30000
 
 export default function AdminEncomendas() {
   useTitulo('Encomendas')
-  const [f, setF] = useState({ estado: '', zonaId: '', from: '', to: '', page: 0 })
+  const [params] = useSearchParams() // o dashboard liga para /admin/encomendas?estado=PENDENTE
+  const inicial = params.get('estado')
+  const [f, setF] = useState({ estado: ESTADOS.includes(inicial) ? inicial : '', zonaId: '', from: '', to: '', page: 0 })
   const lista = useAsync(
     () => pedidosAdmin.listar({ status: f.estado, zoneId: f.zonaId, from: f.from, to: f.to, page: f.page, size: 20 }),
     [f.estado, f.zonaId, f.from, f.to, f.page])

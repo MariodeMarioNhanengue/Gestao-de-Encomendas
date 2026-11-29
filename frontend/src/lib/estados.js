@@ -24,3 +24,14 @@ export function formatarData(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso ?? '')
   return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : (iso ?? '')
 }
+
+const DESCRICOES = {
+  PENDENTE: 'Recebemos a sua encomenda e vamos analisá-la.',
+  EM_ANALISE: 'Estamos a verificar os dados da encomenda.',
+  CONFIRMADO: 'Encomenda confirmada. Estamos a preparar a entrega.',
+  EM_ENTREGA: 'A sua encomenda está a caminho.',
+  ENTREGUE: 'Encomenda entregue. Obrigado!',
+  CANCELADO: 'Esta encomenda foi cancelada. Contacte-nos se precisar de ajuda.',
+}
+/** Texto para o cliente (sem jargão interno). */
+export const descricaoCliente = (e) => DESCRICOES[e] ?? ''

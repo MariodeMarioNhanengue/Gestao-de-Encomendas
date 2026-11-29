@@ -65,7 +65,7 @@ paths:
       summary: Prepara a mensagem para o cliente e devolve o link wa.me (RF16, RN08)
       parameters: [ { $ref: '#/components/parameters/id' } ]
       responses:
-        '200': { description: Link e texto, content: { application/json: { schema: { type: object, properties: { link: { type: string }, mensagem: { type: string } } } } } }
+        '200': { description: Link e texto, content: { application/json: { schema: { type: object, properties: { link: { type: string, description: wa.me (telemóvel) }, linkWeb: { type: string, description: WhatsApp Web direto (computador) }, mensagem: { type: string } } } } } }
         '409': { description: Falta definir o prazo }
 components:
   securitySchemes:

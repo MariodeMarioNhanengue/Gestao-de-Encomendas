@@ -46,6 +46,10 @@ export default function EncomendaConcluida() {
         </div>
       )}
 
+      <p className="mt-4 text-center text-sm text-slate-600">
+        Pode acompanhar o estado em qualquer altura com o código e o seu telefone:{' '}
+        <Link to={`/consultar?codigo=${codigo}`} className="link">Consultar encomenda</Link>
+      </p>
       <div className="mt-5 text-center"><Link to="/" className="btn-primary">Voltar ao início</Link></div>
     </div>
   )

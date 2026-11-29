@@ -1,7 +1,7 @@
 # Contexto do projeto (para agentes de IA)
 
 App web de encomendas: React + Tailwind (frontend, Vercel) e Spring Boot 3 + MySQL 8 (backend, Docker).
-Documento completo: `docs/SISTEMA.docx`. Plano atual: `docs/SPRINT-4.md` (painel de encomendas e avisos).
+Documento completo: `docs/SISTEMA.docx`. Plano atual: `docs/SPRINT-5.md` (consulta do cliente e dashboard).
 
 ## Arquitetura (camadas, padrão MVC)
 `controller` (REST, DTOs) -> `service` (regras de negócio RN01-RN13) -> `repository` (Spring Data JPA) -> MySQL.
@@ -49,3 +49,10 @@ Nunca colocar palavras-passe, chaves ou URLs com credenciais em ficheiros versio
 - A foto do BI só sai por `GET /api/admin/orders/{id}/id-photo` (token do admin, `Cache-Control: no-store`). O frontend pede-a com `fetch` e mostra um blob; nunca há URL público.
 - Estados: PENDENTE → EM_ANALISE → CONFIRMADO → EM_ENTREGA → ENTREGUE; cancelar só antes de EM_ENTREGA e devolve o stock (RN10, RN11, RN17). Regras no enum `EstadoPedido`.
 - WhatsApp ao cliente (RF16): link `wa.me` aberto pelo admin, só com prazo definido (RN08).
+
+## Decisões v0.6 (Sprint 5)
+- Consulta pública (RF09): `POST /api/orders/lookup` com código + telefone no **corpo** (não `GET /api/orders/{code}?phone=`, para o telefone não ficar em endereços, históricos e logs). `GET /api/orders/{x}` continua fechado.
+- Os códigos são sequenciais, por isso: mesma resposta 404 para código inexistente e telefone errado, limite de 30 consultas por IP / 10 min e bloqueio de um código após 5 falhas / 15 min (`LimitadorTentativas`, em memória: serve para 1 instância).
+- A resposta da consulta nunca leva BI, telefone, email, nome do admin nem notas internas.
+- Dashboard (RF18): `GET /api/admin/dashboard?days=`. Pedidos cancelados não contam para valores, produtos mais encomendados e zonas. Moeda fixa MZN.
+- Prazo de entrega sugerido pela zona (RN07) vem pré-preenchido no painel; o admin pode mudar.

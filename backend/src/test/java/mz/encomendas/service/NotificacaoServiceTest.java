@@ -33,7 +33,7 @@ class NotificacaoServiceTest {
     private final Clock clock = Clock.fixed(Instant.parse("2026-11-26T10:00:00Z"), ZoneId.of("Africa/Maputo"));
 
     private NotificacaoService servico(String emailAdmin, String whatsappAdmin) {
-        return new NotificacaoService(email, whatsapp, notificacoes, pedidos, clock, emailAdmin, whatsappAdmin, "http://localhost:5173/");
+        return new NotificacaoService(email, whatsapp, notificacoes, pedidos, clock, emailAdmin, whatsappAdmin, "http://localhost:5173/", true);
     }
 
     private static PedidoCriadoEvent evento() {
@@ -111,5 +111,47 @@ class NotificacaoServiceTest {
 
         verify(email, never()).enviar(any(), any(), any());
         assertEquals("FALHADA", registos(1).get(0).getEstado());
+    }
+
+    @Test
+    void enviaEmailAoClienteERegistaOResultado() throws Exception {
+        servico("admin@exemplo.com", "").aoAvisarCliente(new ClienteAvisoEvent(7L, "maria@exemplo.com", "Encomenda ENC-2026-000007 confirmada", "Corpo"));
+
+        verify(email).enviar("maria@exemplo.com", "Encomenda ENC-2026-000007 confirmada", "Corpo");
+        Notificacao n = registos(1).get(0);
+        assertEquals("EMAIL", n.getCanal());
+        assertEquals("maria@exemplo.com", n.getDestinatario());
+        assertEquals("ENVIADA", n.getEstado());
+    }
+
+    @Test
+    void seOEmailAoClienteFalharFicaRegistadoSemRebentar() throws Exception {
+        doThrow(new RuntimeException("SMTP em baixo")).when(email).enviar(any(), any(), any());
+
+        servico("admin@exemplo.com", "").aoAvisarCliente(new ClienteAvisoEvent(7L, "maria@exemplo.com", "Assunto", "Corpo"));
+
+        Notificacao n = registos(1).get(0);
+        assertEquals("FALHADA", n.getEstado());
+        assertTrue(n.getErro().contains("SMTP em baixo"));
+    }
+
+    @Test
+    void comOEmailAoClienteDesligadoNaoEnviaNada() throws Exception {
+        new NotificacaoService(email, whatsapp, notificacoes, pedidos, clock, "admin@exemplo.com", "", "http://localhost:5173", false)
+                .aoAvisarCliente(new ClienteAvisoEvent(7L, "maria@exemplo.com", "Assunto", "Corpo"));
+
+        verify(email, never()).enviar(any(), any(), any());
+        verify(notificacoes, never()).save(any());
+    }
+
+    @Test
+    void oRegistoMostraACausaRealDaFalhaDoEmail() throws Exception {
+        doThrow(new RuntimeException("Could not parse mail", new IllegalArgumentException("Illegal address")))
+                .when(email).enviar(any(), any(), any());
+
+        servico("admin@exemplo.com", "").aoCriarPedido(evento());
+
+        String erro = registos(1).get(0).getErro();
+        assertTrue(erro.contains("Could not parse mail") && erro.contains("Illegal address"), erro);
     }
 }

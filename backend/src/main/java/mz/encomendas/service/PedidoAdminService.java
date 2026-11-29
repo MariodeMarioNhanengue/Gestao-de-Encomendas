@@ -6,6 +6,8 @@ import mz.encomendas.exception.ApiException;
 import mz.encomendas.model.*;
 import mz.encomendas.repository.*;
 import mz.encomendas.storage.DocumentStorage;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -33,10 +35,14 @@ public class PedidoAdminService {
     private final AdministradorRepository admins;
     private final DocumentStorage storage;
     private final Clock clock;
+    private final ApplicationEventPublisher eventos;
+    private final String frontendUrl;
 
     public PedidoAdminService(PedidoRepository pedidos, ProdutoRepository produtos,
                               DocumentoIdentificacaoRepository documentos, NotificacaoRepository notificacoes,
-                              AdministradorRepository admins, DocumentStorage storage, Clock clock) {
+                              AdministradorRepository admins, DocumentStorage storage, Clock clock,
+                              ApplicationEventPublisher eventos,
+                              @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl) {
         this.pedidos = pedidos;
         this.produtos = produtos;
         this.documentos = documentos;
@@ -44,6 +50,8 @@ public class PedidoAdminService {
         this.admins = admins;
         this.storage = storage;
         this.clock = clock;
+        this.eventos = eventos;
+        this.frontendUrl = frontendUrl.replaceAll("/+$", "");
     }
 
     // ---------- RF13: listar e filtrar ----------
@@ -114,6 +122,8 @@ public class PedidoAdminService {
         h.setNota(req.nota() == null || req.nota().isBlank() ? null : req.nota().trim());
         p.getHistorico().add(h);
         p.setEstado(novo.name());
+        // O cliente recebe um email com cada mudança de estado (se tiver indicado o email)
+        emailAoCliente(p, MensagensCliente.assuntoEstado(p.getCodigo(), novo), MensagensCliente.corpoEstado(dadosCliente(p), novo));
         return toDetalhe(p);
     }
 
@@ -144,7 +154,10 @@ public class PedidoAdminService {
         if (p.getPrazoEntregaDias() == null) {                       // RN08
             throw ApiException.conflict("Defina primeiro o prazo de entrega");
         }
-        String texto = MensagensAdmin.mensagemCliente(p.getCliente().getNomeCompleto(), p.getCodigo(), p.getPrazoEntregaDias());
+        String produtosTxt = p.getItens().stream().map(i -> i.getQuantidade() + " x " + i.getNomeProduto())
+                .collect(Collectors.joining(", "));
+        String texto = MensagensAdmin.mensagemCliente(p.getCliente().getNomeCompleto(), p.getCodigo(), produtosTxt,
+                p.getTotal(), moedaDe(p), p.getBairro() + ", " + p.getZonaEntrega().getCidade(), p.getPrazoEntregaDias());
         // MVP: o admin envia manualmente a partir do link; fica registado que a mensagem foi preparada e aberta
         Notificacao n = new Notificacao();
         n.setPedido(p);
@@ -154,10 +167,28 @@ public class PedidoAdminService {
         n.setEstado(Notificacao.ENVIADA);
         n.setEnviadaEm(LocalDateTime.now(clock));
         notificacoes.save(n);
-        return new WhatsAppClienteResponse(MensagensAdmin.linkWaMe(p.getCliente().getTelefone(), texto), texto);
+        String tel = p.getCliente().getTelefone();
+        // O mesmo aviso também vai por email, se o cliente o indicou
+        emailAoCliente(p, MensagensCliente.assuntoPrazo(p.getCodigo()), MensagensCliente.corpoPrazo(dadosCliente(p)));
+        return new WhatsAppClienteResponse(MensagensAdmin.linkWaMe(tel, texto), MensagensAdmin.linkWhatsAppWeb(tel, texto), texto);
     }
 
     // ---------- auxiliares ----------
+
+    /** Publica o email ao cliente; só se ele indicou email. Corre depois do commit (NotificacaoService). */
+    private void emailAoCliente(Pedido p, String assunto, String corpo) {
+        String para = p.getCliente().getEmail();
+        if (para == null || para.isBlank()) return;
+        eventos.publishEvent(new ClienteAvisoEvent(p.getId(), para.trim(), assunto, corpo));
+    }
+
+    private MensagensCliente.Dados dadosCliente(Pedido p) {
+        String produtosTxt = p.getItens().stream().map(i -> i.getQuantidade() + " x " + i.getNomeProduto())
+                .collect(Collectors.joining(", "));
+        return new MensagensCliente.Dados(p.getCliente().getNomeCompleto(), p.getCodigo(), produtosTxt, p.getTotal(),
+                moedaDe(p), p.getBairro() + ", " + p.getZonaEntrega().getCidade(), p.getPrazoEntregaDias(),
+                frontendUrl + "/consultar?codigo=" + p.getCodigo());
+    }
 
     private Pedido obter(Long id) {
         return pedidos.findById(id).orElseThrow(() -> ApiException.notFound("Encomenda não encontrada"));
@@ -197,7 +228,7 @@ public class PedidoAdminService {
                         i.getQuantidade(), i.getTotalLinha())).toList(),
                 p.getSubtotal(), p.getTaxaEntrega(), p.getTotal(), moedaDe(p),
                 z.getProvincia(), z.getCidade(), p.getBairro(), p.getEnderecoDetalhe(),
-                p.getPrazoEntregaDias(),
+                p.getPrazoEntregaDias(), z.getPrazoSugeridoDias(),
                 EstadoPedido.valueOf(p.getEstado()).transicoesPermitidas().stream().map(Enum::name).toList(),
                 temFoto,
                 p.getHistorico().stream().sorted(Comparator.comparing(HistoricoEstadoPedido::getAlteradoEm))

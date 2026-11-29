@@ -3,8 +3,10 @@ package mz.encomendas.service;
 import mz.encomendas.dto.ItemPedidoResponse;
 import mz.encomendas.dto.PedidoResponse;
 
+import java.math.BigDecimal;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 /** Textos das mensagens (sem dependências do Spring). */
@@ -48,15 +50,34 @@ public final class MensagensAdmin {
                 + link;
     }
 
-    /** RF16: mensagem predefinida ao cliente, só depois de haver prazo (RN08). */
-    public static String mensagemCliente(String nome, String codigo, int dias) {
-        return "Olá " + nome + ", a sua encomenda " + codigo + " foi recebida. "
-                + "Prazo de entrega: " + dias + (dias == 1 ? " dia" : " dias") + ". Obrigado! Mix Center";
+    /** 18500 MZN -> "18 500,00 MTn" (como o site mostra). */
+    public static String dinheiroPt(BigDecimal valor, String moeda) {
+        String n = String.format(Locale.US, "%,.2f", valor).replace(',', ' ').replace('.', ',');
+        return n + " " + ("MZN".equals(moeda) ? "MTn" : moeda);
     }
 
-    /** Link wa.me que abre o WhatsApp do admin já com o texto escrito. */
+    /** RF16: mensagem ao cliente com os dados da encomenda, só depois de haver prazo (RN08). */
+    public static String mensagemCliente(String nome, String codigo, String produtos, BigDecimal total,
+                                         String moeda, String local, int dias) {
+        return "Olá " + nome + ", a sua encomenda " + codigo + " foi recebida.\n\n"
+                + "Produto: " + produtos + "\n"
+                + "Total (com entrega): " + dinheiroPt(total, moeda) + "\n"
+                + "Entrega: " + local + "\n"
+                + "Prazo de entrega: " + dias + (dias == 1 ? " dia" : " dias") + "\n\n"
+                + "Obrigado! Mix Center";
+    }
+
+    private static String textoUrl(String texto) {
+        return URLEncoder.encode(texto, StandardCharsets.UTF_8).replace("+", "%20");
+    }
+
+    /** Link wa.me: no telemóvel abre a app do WhatsApp na conversa, com o texto escrito. */
     public static String linkWaMe(String telefoneE164, String texto) {
-        String digitos = telefoneE164.replaceAll("\\D", "");
-        return "https://wa.me/" + digitos + "?text=" + URLEncoder.encode(texto, StandardCharsets.UTF_8).replace("+", "%20");
+        return "https://wa.me/" + telefoneE164.replaceAll("\\D", "") + "?text=" + textoUrl(texto);
+    }
+
+    /** No computador: abre direto a conversa no WhatsApp Web (o wa.me mostra uma página intermédia). */
+    public static String linkWhatsAppWeb(String telefoneE164, String texto) {
+        return "https://web.whatsapp.com/send?phone=" + telefoneE164.replaceAll("\\D", "") + "&text=" + textoUrl(texto);
     }
 }

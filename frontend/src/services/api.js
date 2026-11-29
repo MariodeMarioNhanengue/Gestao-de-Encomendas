@@ -59,6 +59,8 @@ export const encomenda = {
     api(`/api/orders/quote?productId=${q(productId)}&quantity=${q(quantity)}&zoneId=${q(zoneId)}`),
   // formData: multipart com os dados e a foto do BI. Nunca se envia preço nem total.
   criar: (formData) => api('/api/orders', { method: 'POST', body: formData }),
+  // RF09: o telefone vai no corpo (POST), nunca no endereço
+  consultar: (codigo, telefone) => api('/api/orders/lookup', json('POST', { codigo, telefone })),
 }
 
 const json = (method, data) => ({
@@ -99,6 +101,7 @@ const qs = (o) => {
 export const pedidosAdmin = {
   listar: (filtros) => adminApi('/api/admin/orders' + qs(filtros)),
   contagens: () => adminApi('/api/admin/orders/counts'),
+  dashboard: (days) => adminApi(`/api/admin/dashboard?days=${q(days)}`),
   detalhe: (id) => adminApi(`/api/admin/orders/${q(id)}`),
   alterarEstado: (id, estado, nota) =>
     adminApi(`/api/admin/orders/${q(id)}/status`, json('PATCH', { estado, nota: nota || null })),

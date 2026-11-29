@@ -39,10 +39,39 @@ class MensagensAdminTest {
         assertFalse(t.contains("Polana"), "nem o bairro");
     }
 
+    private static String msgCliente(int dias) {
+        return MensagensAdmin.mensagemCliente("Maria da Silva", "ENC-2026-000007", "3 x Carregador Rápido 20W",
+                new BigDecimal("18500.00"), "MZN", "Polana, Maputo Cidade", dias);
+    }
+
+    @Test
+    void mensagemClienteTemOsDadosDaEncomenda() {
+        String t = msgCliente(3);
+        assertTrue(t.contains("Olá Maria da Silva") && t.contains("ENC-2026-000007"));
+        assertTrue(t.contains("Produto: 3 x Carregador Rápido 20W"));
+        assertTrue(t.contains("Total (com entrega): 18 500,00 MTn"), t);
+        assertTrue(t.contains("Entrega: Polana, Maputo Cidade") && t.contains("Mix Center"));
+    }
+
     @Test
     void mensagemClienteConcordaNoPlural() {
-        assertTrue(MensagensAdmin.mensagemCliente("Maria", "ENC-2026-000007", 1).contains("1 dia."));
-        assertTrue(MensagensAdmin.mensagemCliente("Maria", "ENC-2026-000007", 3).contains("3 dias."));
+        assertTrue(msgCliente(1).contains("Prazo de entrega: 1 dia\n"));
+        assertTrue(msgCliente(3).contains("Prazo de entrega: 3 dias\n"));
+    }
+
+    @Test
+    void linkWhatsAppWebVaiDiretoParaAConversa() {
+        String l = MensagensAdmin.linkWhatsAppWeb("+258841234567", "Olá Maria & família\nPrazo: 3 dias");
+        assertTrue(l.startsWith("https://web.whatsapp.com/send?phone=258841234567&text="), l);
+        assertFalse(l.contains(" ") || l.contains("\n"));
+        assertTrue(l.contains("%20") && l.contains("%26") && l.contains("%0A"), l);
+    }
+
+    @Test
+    void dinheiroFicaNoFormatoDoSite() {
+        assertEquals("650,00 MTn", MensagensAdmin.dinheiroPt(new BigDecimal("650"), "MZN"));
+        assertEquals("1 234 567,50 MTn", MensagensAdmin.dinheiroPt(new BigDecimal("1234567.5"), "MZN"));
+        assertEquals("10,00 USD", MensagensAdmin.dinheiroPt(new BigDecimal("10"), "USD"));
     }
 
     @Test

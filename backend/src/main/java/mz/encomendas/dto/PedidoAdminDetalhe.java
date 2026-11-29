@@ -10,7 +10,7 @@ public record PedidoAdminDetalhe(
         ClienteAdmin cliente, List<ItemPedidoResponse> itens,
         BigDecimal subtotal, BigDecimal taxaEntrega, BigDecimal total, String moeda,
         String provincia, String cidade, String bairro, String enderecoDetalhe,
-        Integer prazoEntregaDias, List<String> transicoesPermitidas, boolean temFotoBi,
+        Integer prazoEntregaDias, Integer prazoSugeridoDias, List<String> transicoesPermitidas, boolean temFotoBi,
         List<HistoricoItem> historico, List<NotificacaoItem> notificacoes) {
 
     public record ClienteAdmin(String nome, String numeroBi, String telefone, String email) {}
