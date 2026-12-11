@@ -16,7 +16,10 @@ import AdminCategorias from './pages/admin/AdminCategorias.jsx'
 import AdminDashboard from './pages/admin/AdminDashboard.jsx'
 import AdminEncomendas from './pages/admin/AdminEncomendas.jsx'
 import AdminEncomendaDetalhe from './pages/admin/AdminEncomendaDetalhe.jsx'
-
+import Sobre from './pages/Sobre.jsx'
+import Contactos from './pages/Contactos.jsx'
+import Navegacao from './pages/Navegacao.jsx'
+import ComoEncomendar from './pages/ComoEncomendar.jsx'
 function PublicLayout() {
   const { pathname } = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname]) // nova página começa no topo
@@ -50,6 +53,10 @@ export default function App() {
         <Route path="/encomenda/:codigo" element={<EncomendaConcluida />} />
         <Route path="/consultar" element={<ConsultaEncomenda />} />
         <Route path="*" element={<Home />} />
+        <Route path="/sobre" element={<Sobre />} />
+        <Route path="/contactos" element={<Contactos />} />
+        <Route path="/navegacao" element={<Navegacao />} />
+        <Route path="/como-encomendar" element={<ComoEncomendar />} />
       </Route>
     </Routes>
   )
