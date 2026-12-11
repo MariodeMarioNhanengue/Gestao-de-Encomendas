@@ -95,7 +95,7 @@ public class PedidoAdminService {
     @Transactional(readOnly = true)
     public Ficheiro fotoBi(Long id) {
         Pedido p = obter(id);
-        DocumentoIdentificacao d = documentos.findFirstByClienteIdOrderByIdDesc(p.getCliente().getId())
+        DocumentoIdentificacao d = documentos.findFirstByClienteIdAndEliminadoEmIsNullOrderByIdDesc(p.getCliente().getId())
                 .orElseThrow(() -> ApiException.notFound("Este pedido não tem foto do BI"));
         return new Ficheiro(storage.read(d.getCaminhoFicheiro()), d.getMimeType() == null ? "image/jpeg" : d.getMimeType());
     }
@@ -220,7 +220,7 @@ public class PedidoAdminService {
         Map<Long, String> nomesAdmin = admins.findAllById(p.getHistorico().stream()
                         .map(HistoricoEstadoPedido::getAlteradoPor).filter(Objects::nonNull).distinct().toList())
                 .stream().collect(Collectors.toMap(Administrador::getId, Administrador::getNome));
-        boolean temFoto = documentos.findFirstByClienteIdOrderByIdDesc(c.getId()).isPresent();
+        boolean temFoto = documentos.findFirstByClienteIdAndEliminadoEmIsNullOrderByIdDesc(c.getId()).isPresent();
 
         return new PedidoAdminDetalhe(p.getId(), p.getCodigo(), p.getEstado(), p.getEstadoPagamento(), p.getCriadoEm(),
                 new PedidoAdminDetalhe.ClienteAdmin(c.getNomeCompleto(), c.getNumeroBi(), c.getTelefone(), c.getEmail()),

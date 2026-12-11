@@ -67,12 +67,15 @@ public class CloudinaryDocumentStorage implements DocumentStorage {
     }
 
     @Override
-    public void delete(String chave) {
-        if (chave == null) return;
+    public boolean delete(String chave) {
+        if (chave == null) return false;
         try {
-            cloudinary.uploader().destroy(chave, ObjectUtils.asMap("type", TIPO, "resource_type", "image"));
+            Map<?, ?> r = cloudinary.uploader().destroy(chave, ObjectUtils.asMap("type", TIPO, "resource_type", "image"));
+            Object resultado = r == null ? null : r.get("result");
+            return "ok".equals(resultado) || "not found".equals(resultado);   // "not found": já estava apagado
         } catch (IOException e) {
             log.warn("Não foi possível apagar o documento {} no Cloudinary", chave, e);
+            return false;
         }
     }
 }

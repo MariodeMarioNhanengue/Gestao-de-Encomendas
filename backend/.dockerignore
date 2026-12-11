@@ -1,0 +1,9 @@
+target/
+config/
+private-docs/
+uploads/
+*.log
+.env
+.idea/
+.vscode/
+.metadata/

@@ -130,7 +130,7 @@ function Formulario({ produto, zonas }) {
   const Produto = (
     <div className="flex gap-3">
       <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100">
-        <ImagemProduto src={foto1?.url} alt="" className="h-full w-full object-cover" />
+        <ImagemProduto src={foto1?.url} alt="" largura={128} sizes="64px" className="h-full w-full object-cover" />
       </div>
       <div className="min-w-0">
         <p className="line-clamp-2 font-semibold text-slate-900">{produto.nome}</p>

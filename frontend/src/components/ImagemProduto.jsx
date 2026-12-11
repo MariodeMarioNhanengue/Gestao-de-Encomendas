@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { otimizarImagem, srcSetImagem } from '../lib/imagens'
 
 /** Imagem com carregamento diferido e substituto quando não existe ou falha (RNF03). */
-export default function ImagemProduto({ src, alt, className = '', eager = false }) {
+export default function ImagemProduto({ src, alt, className = '', eager = false, largura = 480,
+  sizes = '(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw' }) {
   const [falhou, setFalhou] = useState(false)
   useEffect(() => { setFalhou(false) }, [src])
 
@@ -15,7 +17,8 @@ export default function ImagemProduto({ src, alt, className = '', eager = false 
     )
   }
   return (
-    <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async"
+    <img src={otimizarImagem(src, largura)} srcSet={srcSetImagem(src, largura)} sizes={srcSetImagem(src, largura) ? sizes : undefined}
+      alt={alt} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async"
       onError={() => setFalhou(true)} className={className} />
   )
 }

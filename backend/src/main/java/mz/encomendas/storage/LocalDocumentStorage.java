@@ -3,6 +3,7 @@ package mz.encomendas.storage;
 import mz.encomendas.exception.ApiException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -24,7 +25,11 @@ public class LocalDocumentStorage implements DocumentStorage {
 
     private static final Logger log = LoggerFactory.getLogger(LocalDocumentStorage.class);
     private static final Map<String, String> EXT = Map.of("image/jpeg", ".jpg", "image/png", ".png");
-    private final Path dir = Path.of("private-docs").toAbsolutePath();
+    private final Path dir;
+
+    public LocalDocumentStorage(@Value("${app.private-docs-dir:private-docs}") String pasta) {
+        this.dir = Path.of(pasta).toAbsolutePath();
+    }
 
     @Override
     public String store(MultipartFile file, String mimeType) {
@@ -52,12 +57,14 @@ public class LocalDocumentStorage implements DocumentStorage {
     }
 
     @Override
-    public void delete(String chave) {
-        if (chave == null || chave.contains("/") || chave.contains("\\") || chave.contains("..")) return;
+    public boolean delete(String chave) {
+        if (chave == null || chave.contains("/") || chave.contains("\\") || chave.contains("..")) return false;
         try {
             Files.deleteIfExists(dir.resolve(chave));
+            return true;
         } catch (IOException e) {
             log.warn("Não foi possível apagar o documento {}", chave, e);
+            return false;
         }
     }
 }

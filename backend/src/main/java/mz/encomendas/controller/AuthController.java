@@ -1,5 +1,6 @@
 package mz.encomendas.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import mz.encomendas.dto.LoginRequest;
 import mz.encomendas.dto.TokenResponse;
@@ -20,7 +21,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public TokenResponse login(@Valid @RequestBody LoginRequest req) {
-        return auth.login(req);
+    public TokenResponse login(@Valid @RequestBody LoginRequest req, HttpServletRequest http) {
+        return auth.login(req, http.getRemoteAddr());
     }
 }

@@ -243,7 +243,7 @@ class PedidoAdminServiceTest {
         DocumentoIdentificacao d = new DocumentoIdentificacao();
         d.setCaminhoFicheiro("abc.png");
         d.setMimeType("image/png");
-        when(documentos.findFirstByClienteIdOrderByIdDesc(3L)).thenReturn(Optional.of(d));
+        when(documentos.findFirstByClienteIdAndEliminadoEmIsNullOrderByIdDesc(3L)).thenReturn(Optional.of(d));
         when(storage.read("abc.png")).thenReturn(new byte[]{1, 2, 3});
 
         PedidoAdminService.Ficheiro f = service.fotoBi(10L);

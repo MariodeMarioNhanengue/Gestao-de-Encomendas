@@ -1,7 +1,7 @@
 # Contexto do projeto (para agentes de IA)
 
 App web de encomendas: React + Tailwind (frontend, Vercel) e Spring Boot 3 + MySQL 8 (backend, Docker).
-Documento completo: `docs/SISTEMA.docx`. Plano atual: `docs/SPRINT-5.md` (consulta do cliente e dashboard).
+Documento completo: `docs/SISTEMA.docx`. Plano atual: `docs/SPRINT-6.md` (qualidade, segurança e produção). Deploy: `docs/DEPLOY.md`.
 
 ## Arquitetura (camadas, padrão MVC)
 `controller` (REST, DTOs) -> `service` (regras de negócio RN01-RN13) -> `repository` (Spring Data JPA) -> MySQL.
@@ -56,3 +56,10 @@ Nunca colocar palavras-passe, chaves ou URLs com credenciais em ficheiros versio
 - A resposta da consulta nunca leva BI, telefone, email, nome do admin nem notas internas.
 - Dashboard (RF18): `GET /api/admin/dashboard?days=`. Pedidos cancelados não contam para valores, produtos mais encomendados e zonas. Moeda fixa MZN.
 - Prazo de entrega sugerido pela zona (RN07) vem pré-preenchido no painel; o admin pode mudar.
+
+## Decisões v0.7 (Sprint 6)
+- Perfil `prod`: `ValidarConfiguracaoProducao` recusa arrancar com storage local, CORS/FRONTEND_URL sem https público, JWT curto ou de exemplo, sem MAIL_HOST. Novas regras de produção entram em `ConfigProducao` (com teste).
+- Tentativas limitadas em memória (`LimitadorTentativas`): login (IP e email), consulta pública, criar encomenda e orçamento (`LimiteTaxaFilter`). Em produção o IP vem de `server.forward-headers-strategy=native`.
+- Retenção do BI (RN13): `RetencaoDocumentosService` (diária às 03:30 e ao arrancar). Mantém o registo, sem ficheiro (`eliminado_em`). Não elimina com encomendas em curso. `DocumentStorage.delete` devolve boolean.
+- Imagens: Cloudinary com `f_auto,q_auto,w_*` (`lib/imagens.js`). Painel admin em `React.lazy`.
+- Testes de integração com Testcontainers (`FluxoEncomendaIntegrationTest`, ignorado sem Docker). Java 21 no Dockerfile e na CI.

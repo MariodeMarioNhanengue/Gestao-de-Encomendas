@@ -33,4 +33,7 @@ public class DocumentoIdentificacao {
 
     /** RNF02: momento em que o cliente consentiu o tratamento. */
     private LocalDateTime consentimentoEm;
+
+    /** RN13: quando a foto foi eliminada (o registo fica, sem o ficheiro). */
+    private LocalDateTime eliminadoEm;
 }

@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test src/lib/catalogo.test.js src/lib/encomenda.test.js src/lib/estados.test.js src/lib/whatsapp.test.js src/lib/consulta.test.js src/lib/loja.test.js"
+    "test": "node --test src/lib/catalogo.test.js src/lib/encomenda.test.js src/lib/estados.test.js src/lib/whatsapp.test.js src/lib/consulta.test.js src/lib/loja.test.js src/lib/imagens.test.js"
   },
   "dependencies": {
     "react": "^18.3.1",

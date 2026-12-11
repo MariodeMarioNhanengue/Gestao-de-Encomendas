@@ -23,3 +23,9 @@ Se existir `config/secrets.properties` na **raiz** do repositório (e não em `b
 
 ## Fotos do BI
 Ficam em `backend/private-docs/` (desenvolvimento, ignorado pelo Git e nunca servido por HTTP) ou no Cloudinary com `type=authenticated` (produção). Nunca as coloque em `/uploads`. Variável opcional: `BI_RETENTION_DAYS` (por omissão 90).
+
+## Antes de pôr em produção
+- `config/secrets.properties` foi versionado: faça `git rm --cached config/secrets.properties` e **troque todas as chaves** que lá estavam (continuam no histórico do Git).
+- Em produção não use ficheiros: use as variáveis de ambiente do alojamento (lista em `docs/DEPLOY.md`).
+- Nunca cole palavras-passe, chaves ou tokens em conversas, issues ou capturas de ecrã. Se acontecer, considere-os comprometidos e troque-os.
+- Relatórios de crash do Java (`hs_err_pid*.log`) podem conter memória do processo: não os versione nem partilhe.

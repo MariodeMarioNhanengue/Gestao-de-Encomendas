@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,6 +26,9 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long>, JpaSpecif
     /** RF09: consulta pelo código (o telefone é verificado no serviço). */
     @EntityGraph(attributePaths = {"cliente", "zonaEntrega"})
     Optional<Pedido> findByCodigo(String codigo);
+
+    /** RN13: não se elimina a foto de um cliente com encomendas ainda em curso. */
+    boolean existsByClienteIdAndEstadoNotIn(Long clienteId, Collection<String> estados);
 
     // ---- Dashboard (RF18) ----
     long countByCriadoEmGreaterThanEqual(LocalDateTime de);

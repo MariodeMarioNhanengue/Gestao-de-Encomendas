@@ -14,6 +14,6 @@ public interface DocumentStorage {
     /** Lê o ficheiro (só o painel do admin autenticado a usa, RF14). */
     byte[] read(String chave);
 
-    /** Apaga o ficheiro (rollback de uma encomenda que falhou, ou fim do prazo de retenção). */
-    void delete(String chave);
+    /** Apaga o ficheiro (rollback de uma encomenda, ou fim do prazo de retenção). true se já não existe; false se falhou. */
+    boolean delete(String chave);
 }

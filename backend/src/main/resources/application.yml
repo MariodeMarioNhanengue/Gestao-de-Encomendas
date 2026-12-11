@@ -63,6 +63,13 @@ app:
   order:
     max-quantity: ${MAX_QUANTITY_PER_ORDER:10}   # RN16: limite global por encomenda
     bi-retention-days: ${BI_RETENTION_DAYS:90}   # RN13: dias até eliminar a foto do BI (valor provisório, a confirmar)
+  retention:
+    cron: ${RETENTION_CRON:0 30 3 * * *}         # RN13: quando corre a eliminação das fotos expiradas (hora de Maputo)
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    orders-per-10min: ${RATE_LIMIT_ORDERS:20}    # criar encomendas, por IP
+    quotes-per-10min: ${RATE_LIMIT_QUOTES:120}   # orçamentos, por IP
+  private-docs-dir: ${PRIVATE_DOCS_DIR:private-docs}   # só com STORAGE=local (desenvolvimento)
 
 cloudinary:
   url: ${CLOUDINARY_URL:}

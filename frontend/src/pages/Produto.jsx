@@ -14,7 +14,7 @@ function Galeria({ imagens, nome }) {
   return (
     <div>
       <div className="card aspect-square bg-slate-100">
-        <ImagemProduto src={foto?.url} alt={nome} eager className="h-full w-full object-contain" />
+        <ImagemProduto src={foto?.url} alt={nome} eager largura={640} sizes="(min-width: 1024px) 50vw, 100vw" className="h-full w-full object-contain" />
       </div>
       {lista.length > 1 && (
         <ul className="mt-3 grid grid-cols-5 gap-2" aria-label="Fotos do produto">
@@ -23,7 +23,7 @@ function Galeria({ imagens, nome }) {
               <button type="button" onClick={() => setAtual(i)} aria-label={`Ver foto ${i + 1}`} aria-current={i === atual}
                 className={`block aspect-square w-full overflow-hidden rounded-lg border-2 bg-slate-100 transition ${
                   i === atual ? 'border-accent-500' : 'border-transparent hover:border-slate-300'}`}>
-                <ImagemProduto src={img.url} alt="" className="h-full w-full object-cover" />
+                <ImagemProduto src={img.url} alt="" largura={160} sizes="80px" className="h-full w-full object-cover" />
               </button>
             </li>
           ))}
